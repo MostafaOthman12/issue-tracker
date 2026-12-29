@@ -8,15 +8,16 @@ import {
   Separator,
   Text,
 } from "@radix-ui/themes";
-import { Issue, User } from "@/app/generated/prisma/client";
 import NextLink from "next/link";
 import IssueStatusBadge from "@/app/components/issueStatusBadge";
+import prisma from "@/app/db/prisma";
 
 const LatestIssues = async () => {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const issues: ({ assignedToUser: User | null } & Issue)[] = await fetch(
-    `${baseUrl}/api/issues/latest`,
-  ).then((res) => res.json());
+  const issues = await prisma.issue.findMany({
+    take: 5,
+    orderBy: { createdAt: "desc" },
+    include: { assignedToUser: true },
+  });
 
   return (
     <Card>

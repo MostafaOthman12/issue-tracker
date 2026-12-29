@@ -10,7 +10,8 @@ import {
 } from "@radix-ui/themes";
 import NextLink from "next/link";
 import Link from "@/app/components/links";
-import { Issue } from "@/app/generated/prisma/client";
+import { Issue, Status } from "@/app/generated/prisma/client";
+import prisma from "@/app/db/prisma";
 import IssuesStatuesFilter from "@/app/components/IssuesStatuesFilter";
 import { ArrowUpIcon, ArrowDownIcon, PlusIcon } from "@radix-ui/react-icons";
 import IssueStatusBadge from "../components/issueStatusBadge";
@@ -30,12 +31,6 @@ interface Props {
 
 const Issues = async ({ searchParams }: Props) => {
   const { status, sort, order, page } = await searchParams;
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const url = new URL(`${baseUrl}/api/issues`);
-  if (status && status !== "all") url.searchParams.set("status", status);
-  if (sort) url.searchParams.set("sort", sort);
-  if (order) url.searchParams.set("order", order);
-  if (page) url.searchParams.set("page", page);
 
   const sortHref = (col: string) => {
     const isSameCol = sort === col;
@@ -57,15 +52,27 @@ const Issues = async ({ searchParams }: Props) => {
       )
     ) : null;
 
-  const { issues, issueCount } = await fetch(url.toString())
-    .then((res) => {
-      if (!res.ok) throw new Error(`Failed to fetch issues: ${res.status}`);
-      return res.json();
-    })
-    .catch((e) => {
-      console.error(e);
-      return { issues: [], issueCount: 0 };
-    });
+  const validStatuses: Status[] = ["OPEN", "IN_PROGRESS", "CLOSED"];
+  const sortFields = ["title", "description", "status", "createdAt"];
+  const pageSize = 10;
+  const statusFilter =
+    status && validStatuses.includes(status as Status)
+      ? (status as Status)
+      : undefined;
+  const sortField = sort && sortFields.includes(sort) ? sort : "createdAt";
+  const sortOrder: "asc" | "desc" = order === "asc" ? "asc" : "desc";
+  const currentPage = Math.max(1, parseInt(page || "1") || 1);
+  const where = statusFilter ? { status: statusFilter } : undefined;
+
+  const [issues, issueCount] = await Promise.all([
+    prisma.issue.findMany({
+      where,
+      orderBy: { [sortField]: sortOrder },
+      skip: (currentPage - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.issue.count({ where }),
+  ]);
 
   return (
     <Box maxWidth="860px" mx="auto">

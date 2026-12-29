@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { User } from "next-auth";
 import { useQuery } from "@tanstack/react-query";
 import toast, { Toaster } from "react-hot-toast";
+
 interface Props {
   issueId: number;
   assignedToUserId: string | null;
@@ -18,60 +19,72 @@ const AssigneeSelect = ({ issueId, assignedToUserId }: Props) => {
     error,
   } = useQuery<User[], Error>({
     queryKey: ["users"],
-    queryFn: () => fetch(`/api/users`).then((res) => res.json()),
+    queryFn: async () => {
+      const res = await fetch("/api/users");
+      if (!res.ok) {
+        throw new Error("Failed to fetch users");
+      }
+      return res.json();
+    },
     staleTime: 60 * 1000,
-    refetchOnWindowFocus: true,
-    refetchOnMount: true,
-    retry: 1,
-    retryDelay: 1000,
-    refetchInterval: false,
+    retry: 2,
   });
-  const [assigneeId, setAssigneeId] = useState("");
+
+  const [assigneeId, setAssigneeId] = useState(
+    assignedToUserId || "unassigned",
+  );
+
+  useEffect(() => {
+    setAssigneeId(assignedToUserId || "unassigned");
+  }, [assignedToUserId]);
 
   const handleSubmit = async (value: string) => {
+    const previousAssigneeId = assigneeId;
     setAssigneeId(value);
-    const res = await fetch(`/api/issues/${issueId}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        assignedToUserId: value === "unassigned" ? null : value,
-      }),
-    })
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error("Failed to update issue");
-        } else {
-          toast.success("Success!");
-          router.refresh();
-        }
-      })
-      .catch((e) => {
-        toast.error("Something went wrong!");
+
+    try {
+      const res = await fetch(`/api/issues/${issueId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          assignedToUserId: value === "unassigned" ? null : value,
+        }),
       });
+
+      if (!res.ok) {
+        throw new Error("Failed to update issue");
+      }
+
+      toast.success("Assignee updated!");
+      router.refresh();
+    } catch {
+      setAssigneeId(previousAssigneeId);
+      toast.error("Changes could not be saved.");
+    }
   };
+
+  if (error) return null;
 
   return (
     <>
       <Select.Root
-        defaultValue={assignedToUserId || "unassigned"}
+        value={assigneeId}
         onValueChange={handleSubmit}
+        disabled={isLoading}
       >
-        <Select.Trigger />
+        <Select.Trigger placeholder={isLoading ? "Loading..." : "Assign..."} />
         <Select.Content>
           <Select.Group>
+            <Select.Label>Suggestions</Select.Label>
             <Select.Item value="unassigned">Unassigned</Select.Item>
-            {isLoading ? (
-              <Select.Item value="loading">Loading...</Select.Item>
-            ) : error ? (
-              <Select.Item value="error">Error</Select.Item>
-            ) : (
-              users?.map((user: User) => (
-                <Select.Item key={user?.id || ""} value={user?.id || ""}>
-                  {user?.name}
+            {users?.map((user) =>
+              user.id ? (
+                <Select.Item key={user.id} value={user.id}>
+                  {user.name ?? user.email}
                 </Select.Item>
-              ))
+              ) : null,
             )}
           </Select.Group>
         </Select.Content>
