@@ -27,7 +27,6 @@ const AssigneeSelect = ({ issueId, assignedToUserId }: Props) => {
       return res.json();
     },
     staleTime: 60 * 1000,
-    retry: 2,
   });
 
   const [assigneeId, setAssigneeId] = useState(
