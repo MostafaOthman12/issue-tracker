@@ -1,20 +1,23 @@
 # 🐛 Issue Tracker
 
-A full-stack issue tracking application built with **Next.js 16**, **Prisma**, and **Radix UI Themes**. Create, browse, filter, sort, assign, and manage issues — all behind Google OAuth authentication — with a polished dark-mode dashboard.
+[![CI](https://github.com/MostafaOthman12/issue-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/MostafaOthman12/issue-tracker/actions/workflows/ci.yml)
+
+A full-stack issue tracking application built with **Next.js 16**, **React 19**, **Prisma 7**, and **Radix UI Themes**. Create, browse, filter, sort, assign, and manage issues with Markdown support, Google OAuth authentication, automated Jest tests, and CI/CD.
 
 ---
 
 ## ✨ Features
 
-- **Dashboard** — Overview with live status counts, a bar chart, and latest issues at a glance
-- **Issue Management** — Create, view, edit, and delete issues with Markdown support
-- **Status Tracking** — `Open`, `In Progress`, `Closed` — color-coded throughout the UI
-- **Assignee Support** — Assign issues to any registered user via a live dropdown
-- **Filtering & Sorting** — Filter by status; sort by title, status, or date (asc/desc)
-- **Pagination** — Server-side pagination, 10 issues per page
-- **Google OAuth** — Secure sign-in via NextAuth.js v5 with Prisma adapter
-- **Responsive UI** — Mobile-friendly navbar with hamburger menu, desktop dropdown
-- **Dark Mode** — Full dark theme powered by Radix UI's built-in appearance system
+- **Dashboard** — Live status summary cards, a Recharts bar chart, and the 5 most recent issues with assignee avatars
+- **Issue Management** — Create, view, edit, and delete issues with full Markdown authoring and rendering
+- **Status Tracking** — `Open`, `In Progress`, and `Closed` color-coded badges throughout the UI
+- **Assignee Support** — Assign or unassign registered users via a cached React Query dropdown with optimistic rollback
+- **Filtering & Sorting** — Filter by status; sort by title, status, or creation date (`asc` / `desc`)
+- **Pagination** — Server-side pagination (10 issues per page) preserving active filters
+- **Google OAuth** — Sign-in via NextAuth.js v5 (`Auth.js`) with Prisma database adapter
+- **Responsive UI** — Mobile-friendly sticky navbar with collapsible drawer and Radix UI violet/slate theme
+- **Observability & Analytics** — Error monitoring with Sentry and traffic insights via Vercel Web Analytics
+- **Automated Testing & CI** — Component and validation test suites with Jest 30 + React Testing Library, verified on every push/PR via GitHub Actions
 
 ---
 
@@ -22,34 +25,45 @@ A full-stack issue tracking application built with **Next.js 16**, **Prisma**, a
 
 | Layer | Technology |
 |---|---|
-| Framework | [Next.js 16](https://nextjs.org/) (App Router) |
-| Language | TypeScript |
-| Database | MySQL / MariaDB |
-| ORM | [Prisma 7](https://www.prisma.io/) with Accelerate |
+| Framework | [Next.js 16](https://nextjs.org/) (App Router, Turbopack) |
+| UI Runtime | [React 19](https://react.dev/) + TypeScript 5 |
+| Database | MySQL / MariaDB / [TiDB Cloud Serverless](https://www.pingcap.com/tidb-cloud-serverless/) |
+| ORM | [Prisma 7](https://www.prisma.io/) (`@prisma/adapter-mariadb` driver adapter with auto-TLS) |
 | Auth | [NextAuth.js v5](https://authjs.dev/) — Google OAuth provider |
 | UI Library | [Radix UI Themes](https://www.radix-ui.com/themes) |
-| Styling | Tailwind CSS v4 + custom prose styles |
+| Styling | Tailwind CSS v4 + custom Markdown prose styles |
 | Charts | [Recharts](https://recharts.org/) |
-| Forms | React Hook Form + Zod validation |
-| Markdown Editor | SimpleMDE (`react-simplemde-editor`) |
-| Markdown Renderer | `react-markdown` |
-| Data Fetching | TanStack React Query |
+| Forms & Validation | React Hook Form + Zod v4 |
+| Markdown | SimpleMDE (`react-simplemde-editor`) + `react-markdown` |
+| Client Data Fetching | TanStack React Query v5 |
 | Notifications | `react-hot-toast` |
-| Loading States | `react-loading-skeleton` |
+| Monitoring & Analytics | `@sentry/nextjs` + `@vercel/analytics` |
+| Testing & CI | Jest 30 + React Testing Library + GitHub Actions |
 
 ---
 
 ## 📁 Project Structure
 
-```
+```text
 issue-tracker/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                 # GitHub Actions CI pipeline (install, prisma generate, jest)
+├── __tests__/
+│   └── components/                # Jest + React Testing Library test suites
+│       ├── AssigneeSelect.test.tsx
+│       ├── IssueActions.test.tsx
+│       ├── IssueForm.test.tsx
+│       ├── IssueStatusBadge.test.tsx
+│       └── Pagination.test.tsx
 ├── app/
 │   ├── api/
+│   │   ├── auth/[...nextauth]/    # NextAuth route handlers
 │   │   ├── issues/
 │   │   │   ├── route.tsx          # GET (paginated, filterable) + POST /api/issues
 │   │   │   ├── latest/route.tsx   # GET /api/issues/latest (top 5 with assignee)
 │   │   │   └── [id]/route.tsx     # GET, PATCH, DELETE /api/issues/:id
-│   │   └── users/route.tsx        # GET /api/users (for assignee dropdown)
+│   │   └── users/route.tsx        # GET /api/users (sorted alphabetically for assignee select)
 │   ├── components/
 │   │   ├── AssigneeSelect.tsx     # User assignee dropdown (client, React Query)
 │   │   ├── IssueChart.tsx         # Bar chart by status (client, Recharts)
@@ -61,9 +75,8 @@ issue-tracker/
 │   │   ├── issueStatusBadge.tsx   # Colored status badge
 │   │   ├── links.tsx              # Radix + Next.js link wrapper
 │   │   └── ReactQuery.tsx         # TanStack Query provider
-│   ├── dashboard/                 # (legacy route, NavBar points to /)
-│   ├── db/prisma.ts               # Prisma client singleton
-│   ├── generated/                 # Prisma generated client
+│   ├── db/prisma.ts               # Prisma client singleton (MariaDB adapter + TLS support)
+│   ├── generated/prisma/          # Generated Prisma Client output
 │   ├── issues/
 │   │   ├── [id]/
 │   │   │   ├── edit/              # Edit issue page
@@ -73,15 +86,20 @@ issue-tracker/
 │   │   │   └── page.tsx           # Issue detail page
 │   │   ├── new/                   # Create issue page
 │   │   ├── loading.tsx            # Issues list skeleton
-│   │   └── page.tsx               # Issues list (card layout)
+│   │   └── page.tsx               # Paginated, sortable issues list
 │   ├── NavBar.tsx                 # Sticky responsive navbar
 │   ├── globals.css                # Tailwind + prose styles
-│   ├── layout.tsx                 # Root layout (dark Radix Theme)
-│   └── page.tsx                   # Dashboard home
+│   ├── layout.tsx                 # Root layout (Radix Theme, SessionProvider, ReactQuery)
+│   └── page.tsx                   # Dashboard home page
 ├── prisma/
-│   └── schema.prisma              # Database schema
+│   ├── migrations/                # SQL migration history
+│   ├── schema.prisma              # Prisma data models
+│   └── seed.ts                    # Idempotent database seed script (4 users, 20 issues)
 ├── auth.ts                        # NextAuth configuration
-└── .env                           # Environment variables
+├── proxy.ts                       # Next.js 16 auth proxy
+├── prisma.config.ts               # Prisma 7 CLI & seed configuration
+├── jest.config.mjs                # Next.js SWC Jest configuration
+└── jest.setup.ts                  # Testing Library matchers & jsdom polyfills
 ```
 
 ---
@@ -90,12 +108,12 @@ issue-tracker/
 
 | Model | Description |
 |---|---|
-| `Issue` | Title, description, status (`OPEN / IN_PROGRESS / CLOSED`), optional assignee |
-| `User` | OAuth user; can be assigned to issues |
-| `Account` | OAuth provider accounts (NextAuth) |
-| `Session` | JWT sessions (NextAuth) |
-| `VerificationToken` | Email verification tokens |
-| `Authenticator` | WebAuthn credentials |
+| `Issue` | `id`, `title`, `description`, `status` (`OPEN` / `IN_PROGRESS` / `CLOSED`), optional `assignedToUser` |
+| `User` | Registered user; can authenticate via OAuth and be assigned to issues |
+| `Account` | Linked OAuth provider accounts (NextAuth) |
+| `Session` | User sessions (NextAuth) |
+| `VerificationToken` | Verification tokens (NextAuth) |
+| `Authenticator` | Optional WebAuthn credentials |
 
 ---
 
@@ -103,14 +121,14 @@ issue-tracker/
 
 ### Prerequisites
 
-- Node.js ≥ 18
-- A running MySQL / MariaDB instance
-- A Google Cloud project with OAuth 2.0 credentials
+- **Node.js** ≥ 20 (tested on Node 22 / 24)
+- **MySQL**, **MariaDB**, or **TiDB Cloud Serverless**
+- **Google Cloud OAuth 2.0** Client ID & Secret
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/issue-tracker.git
+git clone https://github.com/MostafaOthman12/issue-tracker.git
 cd issue-tracker
 ```
 
@@ -125,20 +143,30 @@ npm install
 Create a `.env` file in the project root:
 
 ```env
-# Database
-DATABASE_URL="mysql://USER:PASSWORD@HOST:PORT/DATABASE"
+# Prisma CLI connection URL (migrations & introspection)
+# For TiDB Cloud / TLS, append ?sslaccept=strict
+DATABASE_URL="mysql://root:your-password@localhost:3306/issueTracker"
 
-# NextAuth
+# Runtime connection fields used by @prisma/adapter-mariadb (app/db/prisma.ts)
+# TLS is enabled automatically for non-local hosts or port 4000 (override with DB_SSL="true"|"false")
+DB_HOST="localhost"
+DB_PORT="3306"
+DB_USER="root"
+DB_PASSWORD="your-password"
+DB_NAME="issueTracker"
+
+# App & NextAuth (Auth.js v5)
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
 AUTH_SECRET="your-random-secret"
 AUTH_GOOGLE_ID="your-google-client-id"
 AUTH_GOOGLE_SECRET="your-google-client-secret"
-NEXTAUTH_URL="http://localhost:3000"
 ```
 
-### 4. Run database migrations
+### 4. Run database migrations & seed sample data
 
 ```bash
 npx prisma migrate dev
+npx prisma db seed
 ```
 
 ### 5. Start the development server
@@ -147,7 +175,21 @@ npx prisma migrate dev
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open http://localhost:3000 in your browser.
+
+---
+
+## 🧪 Testing & CI
+
+Run the Jest + React Testing Library test suites locally:
+
+```bash
+npm test              # Run all test suites once
+npm run test:watch    # Run Jest in interactive watch mode
+npm run test:coverage # Generate V8 test coverage report
+```
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) automatically runs `npm ci`, `npx prisma generate`, and `npm test` on Node 22 for every push to `main` and every Pull Request.
 
 ---
 
@@ -155,13 +197,17 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start the development server |
-| `npm run build` | Build for production |
+| `npm run dev` | Start the Next.js development server |
+| `npm run build` | Generate Prisma Client and build for production |
 | `npm run start` | Start the production server |
 | `npm run lint` | Run ESLint |
-| `npx prisma studio` | Open Prisma Studio (visual DB GUI) |
-| `npx prisma migrate dev` | Apply pending migrations |
-| `npx prisma generate` | Regenerate the Prisma client |
+| `npm test` | Run all Jest unit and component tests |
+| `npm run test:watch` | Run Jest in watch mode |
+| `npm run test:coverage` | Run Jest with V8 code coverage |
+| `npx prisma migrate dev` | Apply pending database migrations and sync schema |
+| `npx prisma db seed` | Seed sample users and issues (idempotent) |
+| `npx prisma generate` | Regenerate the Prisma Client into `app/generated/prisma` |
+| `npx prisma studio` | Open Prisma Studio visual database browser |
 
 ---
 
@@ -169,18 +215,18 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ### `GET /api/issues`
 
-Returns a paginated, filterable list of issues.
+Returns a paginated, filterable, sortable list of issues.
 
 | Query Param | Type | Default | Description |
 |---|---|---|---|
 | `status` | `OPEN \| IN_PROGRESS \| CLOSED` | — | Filter by status |
-| `sort` | `title \| status \| createdAt` | `createdAt` | Sort field |
+| `sort` | `title \| description \| status \| createdAt` | `createdAt` | Sort field |
 | `order` | `asc \| desc` | `desc` | Sort direction |
 | `page` | `number` | `1` | Page number (10 per page) |
 
 **Response:**
 ```json
-{ "issues": [...], "issueCount": 42 }
+{ "issues": [...], "issueCount": 20 }
 ```
 
 ### `POST /api/issues`
@@ -191,15 +237,28 @@ Create a new issue.
 { "title": "string (1–255 chars)", "description": "string (Markdown)" }
 ```
 
-**Response:** `201` with the created issue.
+**Response:** `201 Created` with the created issue.
+
+### `GET /api/issues/:id`
+
+Fetch a single issue by ID.
 
 ### `PATCH /api/issues/:id`
 
-Update an issue's assignee or status.
+Partially update an issue (`title`, `description`, `status`, or `assignedToUserId`).
+
+```json
+{
+  "title": "Updated title",
+  "description": "Updated Markdown description",
+  "status": "IN_PROGRESS",
+  "assignedToUserId": "cuid-or-null"
+}
+```
 
 ### `DELETE /api/issues/:id`
 
-Delete an issue by ID.
+Delete an issue by ID (`204 No Content`).
 
 ### `GET /api/issues/latest`
 
@@ -207,20 +266,18 @@ Returns the 5 most recent issues including their `assignedToUser`.
 
 ### `GET /api/users`
 
-Returns all registered users (used by the assignee dropdown).
+Returns all registered users sorted alphabetically by `name` (used by the assignee dropdown).
 
 ---
 
 ## 🔐 Authentication
 
-Powered by **NextAuth.js v5** with the **Google OAuth** provider. Sessions are JWTs stored client-side; user accounts and sessions are persisted to the database via the Prisma adapter.
+Powered by **NextAuth.js v5** with the **Google OAuth** provider. Sessions use JWT strategy while user profiles and OAuth accounts are persisted via `@auth/prisma-adapter`.
 
 | Route | Description |
 |---|---|
 | `/api/auth/signin` | Google sign-in page |
-| `/api/auth/signout` | Sign-out |
-
-Only authenticated users can be assigned to issues. Issue creation requires authentication (enforced at the API level).
+| `/api/auth/signout` | Sign-out confirmation |
 
 ---
 
@@ -228,12 +285,7 @@ Only authenticated users can be assigned to issues. Issue creation requires auth
 
 1. Fork the repository
 2. Create a feature branch: `git checkout -b feat/your-feature`
-3. Commit: `git commit -m 'feat: your change'`
-4. Push: `git push origin feat/your-feature`
-5. Open a Pull Request
-
----
-
-## 📄 License
-
-MIT — see [LICENSE](LICENSE) for details.
+3. Run `npm test` to verify all tests pass
+4. Commit your changes: `git commit -m "feat: your change"`
+5. Push to the branch: `git push origin feat/your-feature`
+6. Open a Pull Request
