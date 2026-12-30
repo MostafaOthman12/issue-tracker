@@ -10,14 +10,17 @@ import {
 } from "@radix-ui/themes";
 import NextLink from "next/link";
 import IssueStatusBadge from "@/app/components/issueStatusBadge";
-import prisma from "@/app/db/prisma";
+import { Issue, User } from "@/app/generated/prisma/client";
+import { getBaseUrl } from "@/app/lib/base-url";
+
+type IssueWithAssignee = Issue & { assignedToUser: User | null };
 
 const LatestIssues = async () => {
-  const issues = await prisma.issue.findMany({
-    take: 5,
-    orderBy: { createdAt: "desc" },
-    include: { assignedToUser: true },
+  const baseUrl = await getBaseUrl();
+  const res = await fetch(`${baseUrl}/api/issues/latest`, {
+    cache: "no-store",
   });
+  const issues: IssueWithAssignee[] = res.ok ? await res.json() : [];
 
   return (
     <Card>

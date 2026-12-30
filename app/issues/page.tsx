@@ -1,13 +1,13 @@
 import { Badge, Box, Button, Card, Flex, Heading, Text } from "@radix-ui/themes";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from "@radix-ui/react-icons";
 import { Metadata } from "next";
-import { headers } from "next/headers";
 import NextLink from "next/link";
 import IssueStatusBadge from "@/app/components/issueStatusBadge";
 import IssuesStatuesFilter from "@/app/components/IssuesStatuesFilter";
 import Link from "@/app/components/links";
 import { Pagination } from "@/app/components/Pagination";
 import { Issue } from "@/app/generated/prisma/client";
+import { getBaseUrl } from "@/app/lib/base-url";
 
 export const dynamic = "force-dynamic";
 
@@ -29,16 +29,6 @@ interface IssueQuery {
 interface IssuesResponse {
   issues: Issue[];
   issueCount: number;
-}
-
-async function getBaseUrl() {
-  if (process.env.NEXT_PUBLIC_APP_URL) {
-    return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
-  }
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  return host ? `${proto}://${host}` : "http://localhost:3000";
 }
 
 async function fetchIssues(query: IssueQuery): Promise<IssuesResponse> {
