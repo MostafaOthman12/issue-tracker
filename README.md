@@ -264,6 +264,14 @@ Delete an issue by ID (`204 No Content`).
 
 Returns the 5 most recent issues including their `assignedToUser`.
 
+### `GET /api/issues/summary`
+
+Returns issue counts grouped by status:
+
+```json
+{ "open": 9, "inProgress": 5, "closed": 6 }
+```
+
 ### `GET /api/users`
 
 Returns all registered users sorted alphabetically by `name` (used by the assignee dropdown).

@@ -12,8 +12,9 @@ import NextLink from "next/link";
 import IssueStatusBadge from "@/app/components/issueStatusBadge";
 import { Issue, User } from "@/app/generated/prisma/client";
 import { getBaseUrl } from "@/app/lib/base-url";
+import { Serialized } from "@/app/lib/types";
 
-type IssueWithAssignee = Issue & { assignedToUser: User | null };
+type IssueWithAssignee = Serialized<Issue & { assignedToUser: User | null }>;
 
 const LatestIssues = async () => {
   const baseUrl = await getBaseUrl();

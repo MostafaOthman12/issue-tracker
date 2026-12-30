@@ -8,6 +8,7 @@ import Link from "@/app/components/links";
 import { Pagination } from "@/app/components/Pagination";
 import { Issue } from "@/app/generated/prisma/client";
 import { getBaseUrl } from "@/app/lib/base-url";
+import { Serialized } from "@/app/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ interface IssueQuery {
 }
 
 interface IssuesResponse {
-  issues: Issue[];
+  issues: Serialized<Issue>[];
   issueCount: number;
 }
 
@@ -59,7 +60,7 @@ function buildSortHref(query: IssueQuery, column: string) {
   return `?${params}`;
 }
 
-function formatDate(date: Date | string) {
+function formatDate(date: string) {
   return new Date(date).toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
