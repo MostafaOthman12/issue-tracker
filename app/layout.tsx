@@ -6,9 +6,31 @@ import { Theme } from "@radix-ui/themes";
 import { SessionProvider } from "next-auth/react";
 import ReactQuery from "./components/ReactQuery";
 import { Analytics } from "@vercel/analytics/next";
+const appUrl = (
+  process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+).replace(/\/$/, "");
+
 export const metadata: Metadata = {
-  title: "Issue Tracker",
-  description: "Issue Tracker",
+  metadataBase: new URL(appUrl),
+  title: {
+    default: "Issue Tracker",
+    template: "%s | Issue Tracker",
+  },
+  description:
+    "Track, filter, assign, and resolve project issues with real-time dashboards and Markdown support.",
+  openGraph: {
+    title: "Issue Tracker",
+    description:
+      "Track, filter, assign, and resolve project issues with real-time dashboards and Markdown support.",
+    type: "website",
+    siteName: "Issue Tracker",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Issue Tracker",
+    description:
+      "Track, filter, assign, and resolve project issues with real-time dashboards and Markdown support.",
+  },
 };
 
 export default function RootLayout({

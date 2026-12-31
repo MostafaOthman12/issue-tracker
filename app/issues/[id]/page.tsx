@@ -85,9 +85,27 @@ export default IssueDetailPage;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const issueId = parseInt(id);
-  const issue = await prisma.issue.findUnique({ where: { id: issueId } });
+  const issue = isNaN(issueId)
+    ? null
+    : await prisma.issue.findUnique({ where: { id: issueId } });
+
+  const title = issue?.title || "Issue Detail";
+  const description = issue
+    ? `Issue #${issue.id} (${issue.status}) — ${issue.description.slice(0, 140)}`
+    : "View issue details and status";
+
   return {
-    title: issue?.title || "Issue Tracker - Issue Detail",
-    description: `View issue ${issue?.id} - ${issue?.title}`,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "article",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
   };
 }
